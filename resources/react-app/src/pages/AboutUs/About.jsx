@@ -1,208 +1,465 @@
-import React, { useEffect, useRef, useState } from "react";
+
+import React, { useEffect, useState } from "react";
 import BreadcrumbsNav from "../../components/BreadcrumbsNav/BreadcrumbsNav";
 import generalService from "../../services/generalService";
 import { useTranslation } from "react-i18next";
 import { Helmet } from "react-helmet";
-import aboutusphoto from "../../assets/AboutUs/01.jpg";
-import aboutusphoto2 from "../../assets/AboutUs/vira-gas-spring.jpg";
-import aboutusbanner from "../../assets/AboutUs/aboutusbanner2.jpg";
+import { motion } from "framer-motion";
 
-import { motion, useAnimation } from "framer-motion";
+import aboutusphoto from "../../assets/AboutUs/01.jpg";
+import aboutusphoto2 from "../../assets/AboutUs/vira-products.png";
+
 import CertificateComponent from "../../components/Certificates/CertificateComponent";
 import Loading from "../../components/Loading/Loading";
 
+import "./About.css";
+
 const About = () => {
+    const { t, i18n } = useTranslation();
+
     const [loading, setLoading] = useState(true);
     const [loadingFade, setLoadingFade] = useState(false);
-    const { t, i18n } = useTranslation();
-    const controls = useAnimation();
-    const clickHandle = async (lang) => {
-        await i18n.changeLanguage(lang);
-    };
-    const [data, setData] = useState(null);
-    const [certificate, setCertificate] = useState(null);
-
-    const getAboutus = async () => {
-        const result = await generalService.getAboutUs(i18n.language);
-        if (result) {
-            setData(result);
-        }
-    };
-    const getCertificate = async () => {
-        const result = await generalService.getCertificate(i18n.language);
-        setCertificate(result);
-    };
     const [page, setPage] = useState(null);
-    const getPage = async () => {
-        const result = await generalService.getPage(
-            i18n.language,
-            "hakkimizda"
-        );
-        setPage(result);
-    };
 
     useEffect(() => {
+        let active = true;
+
+        const getAboutus = async () => {
+            try {
+                await generalService.getAboutUs(i18n.language);
+            } catch (error) {
+                console.error(error);
+            }
+        };
+
+        const getCertificate = async () => {
+            try {
+                await generalService.getCertificate(
+                    i18n.language
+                );
+            } catch (error) {
+                console.error(error);
+            }
+        };
+
+        const getPage = async () => {
+            try {
+                const result = await generalService.getPage(
+                    i18n.language,
+                    "hakkimizda"
+                );
+
+                if (active) {
+                    setPage(result);
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        };
+
         getAboutus();
         getPage();
         getCertificate();
+
+        return () => {
+            active = false;
+        };
     }, [i18n.language]);
 
     useEffect(() => {
-        controls.start({ opacity: 1, x: 0 });
-    }, [controls]);
-    const [isVisible, setIsVisible] = useState(false);
-    const aboutRef = useRef(null);
+        window.scrollTo(0, 0);
 
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                // Element görünür hale geldiğinde
-                if (entry.isIntersecting) {
-                    setIsVisible(true);
-                }
-            },
-            { threshold: 0.3 } // Elementin yarıdan fazlası göründüğünde
-        );
+        const fadeTimer = setTimeout(() => {
+            setLoadingFade(true);
+        }, 1500);
 
-        if (aboutRef.current) {
-            observer.observe(aboutRef.current);
-        }
+        const loadingTimer = setTimeout(() => {
+            setLoading(false);
+        }, 2100);
 
         return () => {
-            // Komponent kaldırıldığında observer'ı temizle
-            observer.disconnect();
+            clearTimeout(fadeTimer);
+            clearTimeout(loadingTimer);
         };
     }, []);
-    useEffect(() => {
-        setTimeout(() => {
-            scrollToTop();
-            setLoadingFade(true);
-            setTimeout(() => {
-                setLoading(false);
-            }, 600);
-        }, 1500);
-    }, []);
-    const scrollToTop = () => {
-        window.scrollTo(0, 0);
+
+    const animationLeft = {
+        initial: {
+            opacity: 0,
+            x: -40,
+        },
+        whileInView: {
+            opacity: 1,
+            x: 0,
+        },
+        viewport: {
+            once: true,
+            amount: 0.15,
+        },
+        transition: {
+            duration: 0.65,
+            ease: "easeOut",
+        },
     };
+
+    const animationRight = {
+        initial: {
+            opacity: 0,
+            x: 40,
+        },
+        whileInView: {
+            opacity: 1,
+            x: 0,
+        },
+        viewport: {
+            once: true,
+            amount: 0.15,
+        },
+        transition: {
+            duration: 0.65,
+            ease: "easeOut",
+        },
+    };
+
     return (
         <>
             <Helmet>
                 <meta charSet="utf-8" />
-                <title>{page?.meta_title}</title>
-                <link rel="canonical" href={`/hakkimizda`} />
-                <meta name="description" content="Vira Gas" />
+
+                <title>
+                    {page?.meta_title || "Vira Gas Springs"}
+                </title>
+
+                <link
+                    rel="canonical"
+                    href="/hakkimizda"
+                />
+
+                <meta
+                    name="description"
+                    content={
+                        page?.meta_description ||
+                        "Vira Gas Springs"
+                    }
+                />
             </Helmet>
-            {loading && <Loading loadingFade={loadingFade} />}
-            <BreadcrumbsNav imageSrc={page?.image} text={page?.title} />
-            <div className="flex flex-col mt-20 mb-40 max-sm:mb-4 max-sm:mt-8">
-                <motion.div
-                    initial={{ opacity: 0, x: -100 }}
-                    animate={{
-                        opacity: isVisible ? 1 : 0,
-                        x: isVisible ? 0 : -100,
-                    }}
-                    transition={{ duration: 0.3, delay: 0.3 }}
-                    className="flex flex-row container mx-auto justify-center mb-52 max-md:mb-12 max-md:flex-col-reverse max-md:items-center max-lg:mb-8 "
-                >
-                    <div className="w-2/5 px-8 relative max-md:w-full max-md:pt-8 max-lg:w-2/4 max-lg:px-0">
-                        <div>
-                            <span className="text-[3.5rem] max-lg:text-3xl max-md:text-4xl flex justify-center font-extrabold text-[#303849] max-xl:text-4xl">
-                                {t("AboutUsFirstTitle")}
-                            </span>
-                        </div>
-                        <motion.div ref={aboutRef} className="px-4 mb-5">
-                            <p className=" mt-4 text-justify ">
-                                <span className="font-extrabold">
-                                    {t("AboutUsViraGas")}
-                                </span>{" "}
-                                {t("AboutUsContentOne")}
-                            </p>
-                            <p className=" mt-4 text-justify  ">
-                                {t("AboutUsContentTwo1")}{" "}
-                                <span className="font-extrabold">
-                                    {" "}
-                                    {t("AboutUsViraGas")}{" "}
-                                </span>{" "}
-                                {t("AboutUsContentTwo2")}
-                            </p>
-                            <p className=" mt-4 text-justify ">
-                                <span className="font-extrabold">
-                                    {t("AboutUsViraGas")}
-                                </span>{" "}
-                                {t("AboutUsContentThree")}
-                            </p>
-                            <p className=" mt-4 text-justify ">
-                                <span className="font-extrabold">
-                                    {t("AboutUsViraGas")}
-                                </span>{" "}
-                                {t("AboutUsContentFour")}
-                            </p>
+
+            {/* LOADING */}
+
+            {loading && (
+                <Loading loadingFade={loadingFade} />
+            )}
+
+            {/* MEVCUT BANNER */}
+
+            <BreadcrumbsNav
+                imageSrc={page?.image}
+                text={page?.title}
+            />
+
+            <main className="vira-about">
+
+                {/* ====================================
+                    FİRMA PROFİLİ
+                ==================================== */}
+
+                <section className="vira-profile">
+
+                    {/* DEKORATİF ARKA PLAN */}
+
+                    <div
+                        className="vira-profile-background"
+                        aria-hidden="true"
+                    >
+                        <svg
+                            viewBox="0 0 1600 650"
+                            preserveAspectRatio="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <defs>
+                                <linearGradient
+                                    id="viraSilverGradient"
+                                    x1="0"
+                                    y1="0"
+                                    x2="1"
+                                    y2="1"
+                                >
+                                    <stop
+                                        offset="0%"
+                                        stopColor="#ffffff"
+                                    />
+
+                                    <stop
+                                        offset="100%"
+                                        stopColor="#d6dee9"
+                                    />
+                                </linearGradient>
+
+                                <linearGradient
+                                    id="viraNavyGradient"
+                                    x1="0"
+                                    y1="0"
+                                    x2="0"
+                                    y2="1"
+                                >
+                                    <stop
+                                        offset="0%"
+                                        stopColor="#243b58"
+                                    />
+
+                                    <stop
+                                        offset="55%"
+                                        stopColor="#9aadc4"
+                                    />
+
+                                    <stop
+                                        offset="100%"
+                                        stopColor="#e5ebf3"
+                                    />
+                                </linearGradient>
+
+                                <linearGradient
+                                    id="viraWhiteGradient"
+                                    x1="0"
+                                    y1="0"
+                                    x2="1"
+                                    y2="1"
+                                >
+                                    <stop
+                                        offset="0%"
+                                        stopColor="#ffffff"
+                                    />
+
+                                    <stop
+                                        offset="100%"
+                                        stopColor="#f0f3f8"
+                                    />
+                                </linearGradient>
+                            </defs>
+
+                            {/* BEYAZ KAVİS */}
+
+                            <path
+                                d="
+                                    M 870 0
+                                    C 830 130, 720 210, 470 310
+                                    C 720 240, 870 190, 1010 0
+                                    Z
+                                "
+                                fill="url(#viraWhiteGradient)"
+                            />
+
+                            {/* METALİK GRİ GEÇİŞ */}
+
+                            <path
+                                d="
+                                    M 1010 0
+                                    C 900 165, 730 280, 470 340
+                                    C 750 300, 920 200, 1100 0
+                                    Z
+                                "
+                                fill="url(#viraSilverGradient)"
+                                opacity="0.45"
+                            />
+
+                            {/* LACİVERT KAVİS */}
+
+                            <path
+                                d="
+                                    M 1600 135
+                                    C 1450 175, 1320 280, 1190 395
+                                    C 1090 485, 960 570, 850 650
+                                    L 1600 650
+                                    Z
+                                "
+                                fill="url(#viraNavyGradient)"
+                            />
+
+                            {/* BEYAZ İNCE GEÇİŞ */}
+
+                            <path
+                                d="
+                                    M 1600 85
+                                    C 1450 140, 1320 245, 1190 375
+                                    C 1320 270, 1450 175, 1600 135
+                                    Z
+                                "
+                                fill="#ffffff"
+                                opacity="0.7"
+                            />
+
+                            {/* KIRMIZI MARKA ÇİZGİSİ */}
+
+                            <path
+                                d="
+                                    M 1600 65
+                                    C 1460 125, 1345 215, 1220 335
+                                "
+                                stroke="#e32228"
+                                strokeWidth="6"
+                                fill="none"
+                            />
+                        </svg>
+                    </div>
+
+                    <div className="vira-profile-container">
+
+                        {/* SOL METİN ALANI */}
+
+                        <motion.div
+                            {...animationLeft}
+                            className="vira-profile-content"
+                        >
+                            <div className="vira-heading">
+                                <span
+                                    className="vira-heading-slash"
+                                    aria-hidden="true"
+                                />
+
+                                <h1>
+                                    {t("AboutUsFirstTitle")}
+                                </h1>
+                            </div>
+
+                            <div className="vira-profile-description">
+
+                                <p>
+                                    <strong>
+                                        {t("AboutUsViraGas")}
+                                    </strong>{" "}
+
+                                    {t("AboutUsContentOne")}
+                                </p>
+
+                                <p>
+                                    {t("AboutUsContentTwo1")}{" "}
+
+                                    <strong>
+                                        {t("AboutUsViraGas")}
+                                    </strong>{" "}
+
+                                    {t("AboutUsContentTwo2")}
+                                </p>
+
+                                <p>
+                                    <strong>
+                                        {t("AboutUsViraGas")}
+                                    </strong>{" "}
+
+                                    {t("AboutUsContentThree")}
+                                </p>
+
+                                <p>
+                                    <strong>
+                                        {t("AboutUsViraGas")}
+                                    </strong>{" "}
+
+                                    {t("AboutUsContentFour")}
+                                </p>
+
+                            </div>
                         </motion.div>
+
+                        {/* SAĞ ÜRÜN GÖRSELİ */}
+
+                        <motion.div
+                            {...animationRight}
+                            className="vira-profile-visual"
+                        >
+                            <img
+                                src={aboutusphoto2}
+                                alt="Vira Gas Springs"
+                                className="vira-profile-image"
+                                fetchPriority="high"
+                            />
+                        </motion.div>
+
                     </div>
-                    <div className="w-1/3 h-full relative group max-md:w-10/12 max-md:px-8 max-lg:px-0 max-lg:w-5/12">
-                        <img
-                            className="w-full h-full object-contain px-4 absolute -top-5 -right-24 z-0 opacity-50 max-md:-right-4 max-md:-top-1 max-md:px-0  max-lg:-right-4"
-                            src={aboutusphoto2}
-                            alt="ViraGas"
-                        ></img>
-                        <img
-                            className="w-full h-full object-contain px-4 relative z-10 max-md:px-0"
-                            src={aboutusphoto2}
-                            alt="ViraGas"
-                        ></img>
-                    </div>
-                </motion.div>
-                <motion.div
-                    initial={{ opacity: 0, x: 100 }}
-                    animate={{
-                        opacity: isVisible ? 1 : 0,
-                        x: isVisible ? 0 : -100,
-                    }}
-                    transition={{ duration: 0.3, delay: 0.3 }}
-                    className="flex flex-row container mx-auto justify-center max-md:flex-col max-md:items-center "
-                >
-                    <motion.div className="w-1/3 h-full relative group max-md:w-10/12 max-md:px-8 max-lg:px-0 max-lg:w-5/12 ">
-                        <img
-                            className="w-full h-full object-contain px-4 absolute -top-5 right-24 max-md:-right-8 max-md:-top-1 max-md:px-0 z-0 opacity-50 max-lg:right-4"
-                            src={aboutusphoto}
-                            alt="ViraGas"
-                        ></img>
-                        <img
-                            className="w-full h-full object-contain px-4 relative z-10 max-md:px-0"
-                            src={aboutusphoto}
-                            alt="ViraGas"
-                        ></img>
-                    </motion.div>
-                    <div className="w-2/5 px-8  relative max-md:w-full max-md:pt-8 max-lg:w-2/4 max-lg:px-0">
-                        <div>
-                            <span className="text-[3rem] flex justify-center font-extrabold text-[#303849] max-md:text-4xl max-lg:text-3xl max-xl:text-[2rem] max-2xl:text-[2.75rem]">
-                                {t("AboutUsSecondTitle")}
-                            </span>
-                        </div>
-                        <div className="px-4">
-                            <p className="mt-4 text-justify ">
-                                {t("AboutUsSecondContentOne")}
-                                <p className=" mt-4 text-justify ">
+                </section>
+
+                {/* ====================================
+                    İKİNCİ KURUMSAL İÇERİK
+                ==================================== */}
+
+                <section className="vira-company-section">
+
+                    <div className="vira-company-container">
+
+                        {/* SOL GÖRSEL */}
+
+                        <motion.div
+                            {...animationLeft}
+                            className="vira-company-visual"
+                        >
+                            <div
+                                className="vira-company-image-decoration"
+                                aria-hidden="true"
+                            />
+
+                            <img
+                                src={aboutusphoto}
+                                alt="Vira Gas Springs"
+                                className="vira-company-image"
+                                loading="lazy"
+                            />
+                        </motion.div>
+
+                        {/* SAĞ METİN ALANI */}
+
+                        <motion.div
+                            {...animationRight}
+                            className="vira-company-content"
+                        >
+                            <div className="vira-heading">
+
+                                <span
+                                    className="vira-heading-slash"
+                                    aria-hidden="true"
+                                />
+
+                                <h2>
+                                    {t("AboutUsSecondTitle")}
+                                </h2>
+
+                            </div>
+
+                            <div className="vira-profile-description">
+
+                                <p>
+                                    {t("AboutUsSecondContentOne")}
+                                </p>
+
+                                <p>
                                     {t("AboutUsSecondContentTwo")}
                                 </p>
-                                <p className=" mt-4 text-justify ">
-                                    <span className="font-extrabold">
+
+                                <p>
+                                    <strong>
                                         {t("AboutUsViraGasTwo")}
-                                    </span>{" "}
+                                    </strong>{" "}
+
                                     {t("AboutUsSecondContentThree")}
                                 </p>
-                                <p className=" mt-4 text-justify ">
+
+                                <p>
                                     {t("AboutUsSecondContentFour")}
                                 </p>
-                            </p>
-                        </div>
+
+                            </div>
+                        </motion.div>
+
                     </div>
-                </motion.div>
-            </div>
-            <div className="mb-24">
-                <CertificateComponent />
-            </div>
+                </section>
+
+                {/* ====================================
+                    SERTİFİKALAR
+                ==================================== */}
+
+                <section className="vira-certificates-section">
+                    <CertificateComponent />
+                </section>
+
+            </main>
         </>
     );
 };
